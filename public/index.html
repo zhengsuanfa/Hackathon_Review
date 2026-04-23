@@ -35,6 +35,11 @@
               <input id="projectTitle" type="text" placeholder="可留空，系统会尝试从仓库识别" />
             </label>
             <label>
+              <span>参赛赛道</span>
+              <select id="trackSelect" required></select>
+            </label>
+            <div id="trackAnchor" class="anchor-card"></div>
+            <label>
               <span>GitHub 仓库</span>
               <input id="repoUrl" type="url" placeholder="https://github.com/owner/repo" required />
             </label>
@@ -186,4 +191,3 @@
     <script src="/app.js" type="module"></script>
   </body>
 </html>
-

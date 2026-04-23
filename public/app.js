@@ -1,59 +1,135 @@
+const TRACK_CONFIGS = {
+  interactiveSpace: {
+    name: "赛道一 | 互动空间",
+    anchor: "这个作品，别人会不会愿意再玩一次，并分享给他人。",
+    note: "优先看创意玩法是否一眼成立、是否可直接体验、是否有再玩一次和分享冲动；技术复杂度不是主要加分项。",
+    dimensions: [
+      ["gameplayInteraction", "玩法与交互设计", 30],
+      ["creativeSurprise", "创意与惊喜感", 20],
+      ["emotionNarrative", "情感与叙事体验", 15],
+      ["visualExpression", "视觉与表现力", 15],
+      ["sharePotential", "传播与分享潜力", 20]
+    ]
+  },
+  contentRebuild: {
+    name: "赛道二 | 抖音精选-内容重构",
+    anchor: "内容，是否被转化为用户能看懂、能学到、能用上的体验，并在过程中带来获得感与一定趣味性？",
+    note: "优先看内容是否被转化为能力，而不是简单总结或展示；创意性的内容使用方式比工程复杂度更重要。",
+    dimensions: [
+      ["sceneInsight", "场景与问题洞察", 15],
+      ["aiProductFit", "AI能力与产品结合", 20],
+      ["experienceCompleteness", "体验完整性", 15],
+      ["userValue", "用户价值感", 30],
+      ["innovationPotential", "创新性与延展潜力", 20]
+    ]
+  },
+  feedAiExperience: {
+    name: "赛道三 | AI体验",
+    anchor: "用户在刷到的一瞬间，是否就能被打动、被满足，并自然产生一次互动或使用？",
+    note: "优先判断刷到即懂、刷到即用、当下满足是否成立；避免用复杂功能替代瞬间体验。",
+    dimensions: [
+      ["sceneInsight", "场景与问题洞察", 20],
+      ["aiProductFit", "AI能力与产品结合", 15],
+      ["instantExperience", "体验完整性", 30],
+      ["userValue", "用户价值感", 20],
+      ["innovationPotential", "创新性与延展潜力", 15]
+    ]
+  },
+  visualSearch: {
+    name: "赛道四 | 视觉搜索",
+    anchor: "是否围绕一个真实场景，把从用户触发到体验展开的过程讲清楚，并让人理解技术在其中是如何自然发挥作用的？",
+    note: "优先看视觉触发场景、体验展开和用户价值是否自然闭环；技术能力要服务场景，不做单纯识别炫技。",
+    dimensions: [
+      ["sceneInsight", "场景与问题洞察", 15],
+      ["aiProductFit", "AI能力与产品结合", 30],
+      ["experienceCompleteness", "体验完整性", 20],
+      ["userValue", "用户价值感", 20],
+      ["innovationPotential", "创新性与延展潜力", 15]
+    ]
+  }
+};
+
+const DEFAULT_TRACK_ID = "interactiveSpace";
+const JUDGES_STORAGE_KEY = "hackathon-review-judges-v2";
+
+const TRACK_JUDGE_FOCUS = {
+  interactiveSpace: {
+    anchor: "只问一个核心问题：这个互动作品有没有让人再玩一次并分享的冲动。请围绕玩法吸引力、惊喜点和传播动机下判断。",
+    experience: "从第一次点开作品的 10 秒体验评审：是否立即理解怎么玩，是否有反馈，是否想继续尝试。",
+    aiFit: "关注 AI 是否帮助快速生成或增强互动创意，但不要把技术复杂度当成主要分数；AI 要服务好玩。",
+    spread: "判断作品是否有适合转发给朋友的结果、过程、反转、挑战或社交话题。",
+    innovation: "寻找最独特的玩法钩子，区分真正的新鲜体验和普通小游戏包装。"
+  },
+  contentRebuild: {
+    anchor: "只问一个核心问题：内容有没有被转化为用户能看懂、能学到、能用上的体验，而不是停留在总结展示。",
+    experience: "从学习者第一次使用评审：内容结构是否清楚，交互是否能降低理解成本，是否形成学习或执行闭环。",
+    aiFit: "关注 AI 是否参与理解、重构、对比、转译或生成可执行流程，是否明显改变内容使用方式。",
+    spread: "判断这个内容重构方式是否有获得感和趣味性，用户是否愿意把结果或学习路径分享给别人。",
+    innovation: "寻找新的内容消费方式：是否把视频内容变成工具、流程、训练、对照或可复用能力。"
+  },
+  feedAiExperience: {
+    anchor: "只问一个核心问题：用户刷到的一瞬间是否就被理解、被满足，并自然产生一次互动或使用。",
+    experience: "从信息流首屏评审：是否无需解释即可理解，是否无需跳转即可使用，交互是否足够轻。",
+    aiFit: "关注 AI 是否支撑即时生成、即时判断或即时选择；AI 必须服务刷到即用，而不是制造额外操作。",
+    spread: "判断卡片是否有复访期待、状态更新感或可分享的即时结果，让人期待再次刷到。",
+    innovation: "寻找新的信息流内容单元，而不是把普通工具塞进卡片里。"
+  },
+  visualSearch: {
+    anchor: "只问一个核心问题：是否围绕真实视觉触发场景，讲清楚从看见到理解、探索、行动的完整过程。",
+    experience: "从拍照、圈选或语音触发开始评审：用户路径是否自然，反馈是否快，是否支持继续追问或探索。",
+    aiFit: "关注视觉理解、语音或多模态能力是否在关键路径发挥核心作用，并自然支撑体验展开。",
+    spread: "判断结果是否能带来启发、惊喜、对比、建议或可传播内容，而不只是告诉用户这是什么。",
+    innovation: "寻找新的视觉交互路径：看到之后还能做更多什么，是否有扩展成完整产品的潜力。"
+  }
+};
+
 const DEFAULT_JUDGES = [
   {
-    id: "product",
-    name: "产品体验评委",
-    avatar: "UX",
+    id: "anchor",
+    name: "赛道锚点主评",
+    avatar: "A",
     color: "#0f766e",
-    role: "用户价值与产品体验",
+    role: "锚点命中与创意判断",
     enabled: true,
-    skillPrompt: "你重点评估作品是否真正解决了明确用户问题，交互路径是否顺畅，Demo 是否让人快速理解价值。你不被概念包装打动，更关注用户能否立刻使用、愿不愿意继续使用、核心场景是否成立。"
+    skillPrompt: "你把当前赛道的评审锚点作为第一标准。请优先判断作品是否在那个关键问题上成立：互动空间看再玩与分享，内容重构看是否把内容变成能力，AI体验看刷到瞬间是否被满足，视觉搜索看真实场景与体验展开是否讲清楚。交流赛重点看创意，不以技术复杂度作为主要加分项。"
   },
   {
-    id: "technical",
-    name: "技术架构评委",
-    avatar: "DEV",
+    id: "experience",
+    name: "第一体验评委",
+    avatar: "UX",
     color: "#2f5f98",
-    role: "工程实现与技术风险",
+    role: "可体验性与第一感受",
     enabled: true,
-    skillPrompt: "你重点评估技术实现的真实性、复杂度、稳定性和可扩展性。你会从 README、代码结构、技术栈、Demo 可访问性中判断团队是否真的做出了可运行系统，并指出工程短板。"
+    skillPrompt: "你从普通用户或现场评委第一次打开作品的角度评审。重点看是否一眼理解、是否愿意停留、交互是否顺、Demo 是否直接传达价值。技术只看它是否支撑体验成立，不因为工程复杂而额外拔高。"
   },
   {
-    id: "business",
-    name: "商业价值评委",
-    avatar: "BD",
-    color: "#b7791f",
-    role: "市场机会与落地潜力",
+    id: "aiFit",
+    name: "AI结合评委",
+    avatar: "AI",
+    color: "#4d7c3f",
+    role: "AI能力与场景结合",
     enabled: true,
-    skillPrompt: "你重点评估目标用户、需求强度、商业化路径和传播潜力。你会判断这个作品是一次性 Demo，还是有机会成为真实产品，并给出最关键的商业验证建议。"
+    skillPrompt: "你评估 AI 是否自然参与作品关键路径，而不是为了使用 AI 而使用 AI。重点看 AI 是否让体验变得更懂用户、更可玩、更有用或更容易传播。技术实现细节不是核心，核心是 AI 能力是否让创意成立。"
+  },
+  {
+    id: "spread",
+    name: "传播表达评委",
+    avatar: "SP",
+    color: "#b7791f",
+    role: "记忆点与分享动机",
+    enabled: true,
+    skillPrompt: "你重点看作品有没有一句话能讲清楚的创意记忆点，是否适合在交流赛现场被记住，是否具备分享、讨论、复访或二次传播的理由。请少谈商业模式，多谈创意表达和传播触发点。"
   },
   {
     id: "innovation",
-    name: "创新表达评委",
+    name: "创意潜力评委",
     avatar: "IN",
     color: "#b34535",
-    role: "创新性与叙事表达",
+    role: "新意与延展空间",
     enabled: true,
-    skillPrompt: "你重点评估作品有没有新角度、新组合或新体验，以及演示叙事是否清晰有记忆点。你会区分真正的创新和普通功能堆叠，并指出最适合舞台展示的亮点。"
-  },
-  {
-    id: "hackathon",
-    name: "黑客松完成度评委",
-    avatar: "HK",
-    color: "#4d7c3f",
-    role: "现场完成度与比赛表现",
-    enabled: true,
-    skillPrompt: "你重点评估作品在黑客松语境下的完成度、可演示性、时间投入产出比和获奖竞争力。你会直接判断它是否像一个可以现场打动评委的作品。"
+    skillPrompt: "你重点判断这个作品是否有新角度、新组合或新体验，是否能让评委产生“这个点子有意思”的反应。请识别最强创意资产，也指出如果要更贴合赛道锚点，最应该补强哪一处。"
   }
 ];
-
-const SCORE_LABELS = {
-  innovation: ["创新性", 20],
-  productValue: ["产品价值", 20],
-  technicalExecution: ["技术实现", 20],
-  userExperience: ["用户体验", 15],
-  completeness: ["完成度", 15],
-  presentation: ["表达 Demo", 10]
-};
 
 const state = {
   judges: loadJudges(),
@@ -65,6 +141,8 @@ const state = {
 const els = {
   submissionForm: document.querySelector("#submissionForm"),
   projectTitle: document.querySelector("#projectTitle"),
+  trackSelect: document.querySelector("#trackSelect"),
+  trackAnchor: document.querySelector("#trackAnchor"),
   repoUrl: document.querySelector("#repoUrl"),
   demoUrl: document.querySelector("#demoUrl"),
   submissionStatus: document.querySelector("#submissionStatus"),
@@ -101,6 +179,8 @@ const els = {
 init();
 
 async function init() {
+  renderTrackOptions();
+  renderTrackAnchor();
   renderJudges();
   renderReviewTimeline();
   bindEvents();
@@ -109,6 +189,7 @@ async function init() {
 
 function bindEvents() {
   els.submissionForm.addEventListener("submit", inspectSubmission);
+  els.trackSelect.addEventListener("change", handleTrackChange);
   els.addJudgeButton.addEventListener("click", () => openJudgeDialog(createJudge()));
   els.resetJudgesButton.addEventListener("click", resetJudges);
   els.startReviewButton.addEventListener("click", startReview);
@@ -135,7 +216,7 @@ async function loadModelConfig() {
 
 function loadJudges() {
   try {
-    const saved = JSON.parse(localStorage.getItem("hackathon-review-judges") || "null");
+    const saved = JSON.parse(localStorage.getItem(JUDGES_STORAGE_KEY) || "null");
     return Array.isArray(saved) && saved.length ? saved : structuredClone(DEFAULT_JUDGES);
   } catch {
     return structuredClone(DEFAULT_JUDGES);
@@ -143,7 +224,40 @@ function loadJudges() {
 }
 
 function persistJudges() {
-  localStorage.setItem("hackathon-review-judges", JSON.stringify(state.judges));
+  localStorage.setItem(JUDGES_STORAGE_KEY, JSON.stringify(state.judges));
+}
+
+function renderTrackOptions() {
+  els.trackSelect.replaceChildren();
+  for (const [id, track] of Object.entries(TRACK_CONFIGS)) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = track.name;
+    els.trackSelect.append(option);
+  }
+  els.trackSelect.value = DEFAULT_TRACK_ID;
+}
+
+function renderTrackAnchor() {
+  const track = getSelectedTrack();
+  els.trackAnchor.innerHTML = `<strong></strong><p></p>`;
+  els.trackAnchor.querySelector("strong").textContent = `评审锚点：${track.anchor}`;
+  els.trackAnchor.querySelector("p").textContent = track.note;
+}
+
+function handleTrackChange() {
+  renderTrackAnchor();
+  state.reviews = [];
+  if (state.submission) {
+    state.submission.trackId = els.trackSelect.value;
+    state.submission.trackName = getSelectedTrack().name;
+    state.submission.anchor = getSelectedTrack().anchor;
+    state.submission.rubric = getSelectedTrack().dimensions.map(([key, label, max]) => ({ key, label, max }));
+    renderSubmissionPreview(state.submission);
+  }
+  renderJudges();
+  renderReviewTimeline();
+  renderScoreboard();
 }
 
 function renderJudges() {
@@ -160,9 +274,10 @@ function renderJudges() {
 
     const main = document.createElement("div");
     main.className = "judge-main";
-    main.innerHTML = `<h3></h3><p></p>`;
+    main.innerHTML = `<h3></h3><p class="judge-role"></p><p class="judge-focus"></p>`;
     main.querySelector("h3").textContent = judge.name;
-    main.querySelector("p").textContent = judge.role;
+    main.querySelector(".judge-role").textContent = judge.role;
+    main.querySelector(".judge-focus").textContent = getTrackJudgeFocus(judge);
 
     const actions = document.createElement("div");
     actions.className = "judge-actions";
@@ -272,6 +387,7 @@ async function inspectSubmission(event) {
   try {
     const payload = {
       title: els.projectTitle.value,
+      trackId: els.trackSelect.value,
       repoUrl: els.repoUrl.value,
       demoUrl: els.demoUrl.value
     };
@@ -295,6 +411,8 @@ function renderSubmissionPreview(submission) {
   const demo = submission.demoMeta || {};
   const rows = [
     ["作品", submission.title],
+    ["赛道", submission.trackName || getSelectedTrack().name],
+    ["锚点", submission.anchor || getSelectedTrack().anchor],
     ["仓库", repo.fullName || submission.repoUrl],
     ["技术", [repo.language, ...(repo.topics || []).slice(0, 4)].filter(Boolean).join(" · ") || "未识别"],
     ["README", submission.readme ? `${submission.readme.length.toLocaleString()} 字符` : "未读取到"],
@@ -328,7 +446,12 @@ async function startReview() {
   }
 
   state.isReviewing = true;
-  state.reviews = enabledJudges.map((judge) => ({ judge, status: "pending", response: null, error: "" }));
+  state.reviews = enabledJudges.map((judge) => ({
+    judge: { ...judge, trackFocus: getTrackJudgeFocus(judge) },
+    status: "pending",
+    response: null,
+    error: ""
+  }));
   renderReviewTimeline();
   renderScoreboard();
   els.startReviewButton.disabled = true;
@@ -339,7 +462,7 @@ async function startReview() {
     renderReviewTimeline();
     try {
       reviewState.response = await apiPost("/api/review", {
-        submission: state.submission,
+        submission: { ...state.submission, trackId: els.trackSelect.value },
         judge: reviewState.judge,
         modelConfig: getModelConfig()
       });
@@ -449,7 +572,11 @@ function renderReviewBody(review) {
   summary.className = "review-summary";
   summary.textContent = review.summary;
 
-  fragment.append(verdict, summary, renderScores(review.scores));
+  const anchor = document.createElement("div");
+  anchor.className = "review-anchor";
+  anchor.textContent = review.anchor || getSelectedTrack().anchor;
+
+  fragment.append(verdict, anchor, summary, renderScores(review));
 
   const grid = document.createElement("div");
   grid.className = "review-grid";
@@ -463,10 +590,11 @@ function renderReviewBody(review) {
   return fragment;
 }
 
-function renderScores(scores = {}) {
+function renderScores(review = {}) {
   const grid = document.createElement("div");
   grid.className = "scores-grid";
-  for (const [key, [label, max]] of Object.entries(SCORE_LABELS)) {
+  const scores = review.scores || {};
+  for (const { key, label, max } of getScoreDimensions(review)) {
     const item = document.createElement("div");
     item.className = "score-item";
     item.innerHTML = `<span></span><strong></strong>`;
@@ -475,6 +603,31 @@ function renderScores(scores = {}) {
     grid.append(item);
   }
   return grid;
+}
+
+function getScoreDimensions(review = {}) {
+  if (Array.isArray(review.rubric) && review.rubric.length) {
+    return review.rubric.map((dimension) => ({
+      key: dimension.key,
+      label: dimension.label,
+      max: dimension.max
+    }));
+  }
+  return getSelectedTrack().dimensions.map(([key, label, max]) => ({ key, label, max }));
+}
+
+function getSelectedTrack() {
+  return TRACK_CONFIGS[els.trackSelect?.value] || TRACK_CONFIGS[DEFAULT_TRACK_ID];
+}
+
+function getSelectedTrackId() {
+  return els.trackSelect?.value || DEFAULT_TRACK_ID;
+}
+
+function getTrackJudgeFocus(judge) {
+  const focus = TRACK_JUDGE_FOCUS[getSelectedTrackId()]?.[judge.id];
+  if (focus) return focus;
+  return `请结合${getSelectedTrack().name}的评审锚点，给出区别于其他评委的独立判断。`;
 }
 
 function renderListBlock(title, items = []) {
@@ -525,4 +678,3 @@ async function apiPost(path, payload) {
   if (!response.ok) throw new Error(data.error || "请求失败");
   return data;
 }
-

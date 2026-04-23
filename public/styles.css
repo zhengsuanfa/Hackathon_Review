@@ -254,6 +254,29 @@ button:disabled {
   font-size: 13px;
 }
 
+.anchor-card {
+  padding: 12px;
+  border: 1px solid rgba(15, 118, 110, 0.24);
+  border-radius: 6px;
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.anchor-card strong,
+.review-anchor {
+  display: block;
+  color: var(--teal-dark);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.45;
+}
+
+.anchor-card p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .status-box.good {
   border-color: rgba(15, 118, 110, 0.35);
   background: rgba(15, 118, 110, 0.08);
@@ -359,12 +382,19 @@ button:disabled {
   font-size: 15px;
 }
 
-.judge-main p {
+.judge-role {
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.judge-focus {
+  margin-top: 6px;
+  color: #313336;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .judge-actions {
@@ -522,6 +552,10 @@ button:disabled {
   margin-bottom: 12px;
 }
 
+.review-anchor {
+  margin: 0 0 10px;
+}
+
 .review-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -677,4 +711,3 @@ button:disabled {
     width: 100%;
   }
 }
-

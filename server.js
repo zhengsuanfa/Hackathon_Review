@@ -25,32 +25,169 @@ const MIME_TYPES = {
   ".ico": "image/x-icon"
 };
 
+const DEFAULT_TRACK_ID = "interactiveSpace";
+const TRACK_CONFIGS = {
+  interactiveSpace: {
+    name: "赛道一 | 互动空间",
+    anchor: "这个作品，别人会不会愿意再玩一次，并分享给他人。",
+    note: "优先看创意玩法是否一眼成立、是否可直接体验、是否有再玩一次和分享冲动；技术复杂度不是主要加分项。",
+    dimensions: [
+      {
+        key: "gameplayInteraction",
+        label: "玩法与交互设计",
+        max: 30,
+        focus: "是否简单易上手；是否具备持续吸引力；是否有再玩一次的动机。"
+      },
+      {
+        key: "creativeSurprise",
+        label: "创意与惊喜感",
+        max: 20,
+        focus: "是否有新颖玩法或表达；是否带来没想到还能这样的瞬间。"
+      },
+      {
+        key: "emotionNarrative",
+        label: "情感与叙事体验",
+        max: 15,
+        focus: "是否有情绪表达或故事性；体验结束后是否留下记忆点。"
+      },
+      {
+        key: "visualExpression",
+        label: "视觉与表现力",
+        max: 15,
+        focus: "是否具有辨识度和点击吸引力；风格是否统一。"
+      },
+      {
+        key: "sharePotential",
+        label: "传播与分享潜力",
+        max: 20,
+        focus: "是否让人愿意主动分享；是否具备社交传播属性。"
+      }
+    ]
+  },
+  contentRebuild: {
+    name: "赛道二 | 抖音精选-内容重构",
+    anchor: "内容，是否被转化为用户能看懂、能学到、能用上的体验，并在过程中带来获得感与一定趣味性？",
+    note: "优先看内容是否被转化为能力，而不是简单总结或展示；创意性的内容使用方式比工程复杂度更重要。",
+    dimensions: [
+      {
+        key: "sceneInsight",
+        label: "场景与问题洞察",
+        max: 15,
+        focus: "是否选取了有价值的内容场景；是否清楚目标用户；内容是否值得被转化。"
+      },
+      {
+        key: "aiProductFit",
+        label: "AI能力与产品结合",
+        max: 20,
+        focus: "AI是否参与内容理解、重构或转化；是否改变内容使用方式。"
+      },
+      {
+        key: "experienceCompleteness",
+        label: "体验完整性",
+        max: 15,
+        focus: "是否可被直接体验；是否形成从内容到使用的闭环。"
+      },
+      {
+        key: "userValue",
+        label: "用户价值感",
+        max: 30,
+        focus: "是否将内容转化为可理解、可判断或可执行的能力。"
+      },
+      {
+        key: "innovationPotential",
+        label: "创新性与延展潜力",
+        max: 20,
+        focus: "是否提出新的内容消费或使用方式；是否具备扩展空间。"
+      }
+    ]
+  },
+  feedAiExperience: {
+    name: "赛道三 | AI体验",
+    anchor: "用户在刷到的一瞬间，是否就能被打动、被满足，并自然产生一次互动或使用？",
+    note: "优先判断刷到即懂、刷到即用、当下满足是否成立；避免用复杂功能替代瞬间体验。",
+    dimensions: [
+      {
+        key: "sceneInsight",
+        label: "场景与问题洞察",
+        max: 20,
+        focus: "是否精准命中某类人群的即时需求；是否清楚在哪一刻被刷到。"
+      },
+      {
+        key: "aiProductFit",
+        label: "AI能力与产品结合",
+        max: 15,
+        focus: "AI是否支撑即时决策或使用；是否参与体验形成。"
+      },
+      {
+        key: "instantExperience",
+        label: "体验完整性",
+        max: 30,
+        focus: "是否刷到即用；是否无需学习成本；是否在极短时间内完成交互。"
+      },
+      {
+        key: "userValue",
+        label: "用户价值感",
+        max: 20,
+        focus: "是否当下就有用；是否解决即时问题或提供即时满足。"
+      },
+      {
+        key: "innovationPotential",
+        label: "创新性与延展潜力",
+        max: 15,
+        focus: "是否具备持续更新或复访动机；是否让人期待再次刷到。"
+      }
+    ]
+  },
+  visualSearch: {
+    name: "赛道四 | 视觉搜索",
+    anchor: "是否围绕一个真实场景，把从用户触发到体验展开的过程讲清楚，并让人理解技术在其中是如何自然发挥作用的？",
+    note: "优先看视觉触发场景、体验展开和用户价值是否自然闭环；技术能力要服务场景，不做单纯识别炫技。",
+    dimensions: [
+      {
+        key: "sceneInsight",
+        label: "场景与问题洞察",
+        max: 15,
+        focus: "是否构建真实且自然的视觉触发场景；是否贴近日常路径并说明为什么会用。"
+      },
+      {
+        key: "aiProductFit",
+        label: "AI能力与产品结合",
+        max: 30,
+        focus: "是否在关键环节合理使用视觉理解等AI能力；是否讲清技术如何支撑体验展开。"
+      },
+      {
+        key: "experienceCompleteness",
+        label: "体验完整性",
+        max: 20,
+        focus: "是否围绕完整用户旅程展开；从触发到持续探索是否自然连贯。"
+      },
+      {
+        key: "userValue",
+        label: "用户价值感",
+        max: 20,
+        focus: "是否帮助用户理解、启发、决策或延展兴趣；是否超越简单知道是什么。"
+      },
+      {
+        key: "innovationPotential",
+        label: "创新性与延展潜力",
+        max: 15,
+        focus: "是否提出新的视觉交互方式或体验路径；是否具备扩展为产品的可能性。"
+      }
+    ]
+  }
+};
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
+    const apiResult = await handleApiRequest({
+      method: req.method,
+      pathname: url.pathname,
+      body: req.method === "POST" ? await readBody(req) : ""
+    });
 
-    if (req.method === "GET" && url.pathname === "/api/config") {
-      return sendJson(res, {
-        provider: process.env.LLM_PROVIDER || "anthropic",
-        baseUrl: process.env.ANTHROPIC_BASE_URL || "",
-        model: process.env.ANTHROPIC_MODEL || process.env.ANTHROPIC_DEFAULT_OPUS_MODEL || "",
-        timeoutMs: DEFAULT_TIMEOUT_MS,
-        hasToken: Boolean(process.env.ANTHROPIC_AUTH_TOKEN)
-      });
-    }
-
-    if (req.method === "POST" && url.pathname === "/api/inspect") {
-      const body = await readBody(req);
-      const payload = JSON.parse(body || "{}");
-      const inspected = await inspectSubmission(payload);
-      return sendJson(res, inspected);
-    }
-
-    if (req.method === "POST" && url.pathname === "/api/review") {
-      const body = await readBody(req);
-      const payload = JSON.parse(body || "{}");
-      const reviewed = await reviewSubmission(payload);
-      return sendJson(res, reviewed);
+    if (apiResult) {
+      return sendJson(res, apiResult.body, apiResult.status);
     }
 
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -64,9 +201,40 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Hackathon Review Board running at http://localhost:${PORT}`);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  server.listen(PORT, () => {
+    console.log(`Hackathon Review Board running at http://localhost:${PORT}`);
+  });
+}
+
+export async function handleApiRequest({ method, pathname, body = "" }) {
+  if (!String(pathname || "").startsWith("/api/")) return null;
+
+  if (method === "GET" && pathname === "/api/config") {
+    return {
+      status: 200,
+      body: {
+        provider: process.env.LLM_PROVIDER || "anthropic",
+        baseUrl: process.env.ANTHROPIC_BASE_URL || "",
+        model: process.env.ANTHROPIC_MODEL || process.env.ANTHROPIC_DEFAULT_OPUS_MODEL || "",
+        timeoutMs: DEFAULT_TIMEOUT_MS,
+        hasToken: Boolean(process.env.ANTHROPIC_AUTH_TOKEN)
+      }
+    };
+  }
+
+  if (method === "POST" && pathname === "/api/inspect") {
+    const payload = JSON.parse(body || "{}");
+    return { status: 200, body: await inspectSubmission(payload) };
+  }
+
+  if (method === "POST" && pathname === "/api/review") {
+    const payload = JSON.parse(body || "{}");
+    return { status: 200, body: await reviewSubmission(payload) };
+  }
+
+  return { status: 404, body: { error: "API route not found" } };
+}
 
 function loadDotEnv(filePath) {
   if (!existsSync(filePath)) return;
@@ -134,6 +302,7 @@ async function inspectSubmission(payload) {
   const repoUrl = String(payload.repoUrl || "").trim();
   const demoUrl = String(payload.demoUrl || "").trim();
   const title = String(payload.title || "").trim();
+  const track = getTrackConfig(payload.trackId);
 
   if (!repoUrl || !demoUrl) {
     throw new Error("请填写 GitHub 仓库和 Demo 链接。");
@@ -160,6 +329,10 @@ async function inspectSubmission(payload) {
 
   return {
     title: inferredTitle,
+    trackId: track.id,
+    trackName: track.name,
+    anchor: track.anchor,
+    rubric: track.dimensions,
     repoUrl,
     demoUrl,
     repo: repoMeta,
@@ -306,6 +479,7 @@ async function reviewSubmission(payload) {
   const submission = payload.submission || {};
   const judge = payload.judge || {};
   const modelConfig = payload.modelConfig || {};
+  const track = getTrackConfig(submission.trackId);
 
   if (!submission.contextText) throw new Error("缺少作品上下文，请先读取作品。");
   if (!judge.name || !judge.skillPrompt) throw new Error("缺少评委配置。");
@@ -321,7 +495,7 @@ async function reviewSubmission(payload) {
     throw new Error("模型配置不完整：需要 Base URL、模型名和 API Key。");
   }
 
-  const prompt = buildJudgePrompt(submission, judge);
+  const prompt = buildJudgePrompt(submission, judge, track);
   const startedAt = Date.now();
   const rawText = provider === "openai"
     ? await callOpenAiCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt })
@@ -334,25 +508,35 @@ async function reviewSubmission(payload) {
     role: judge.role,
     elapsedMs: Date.now() - startedAt,
     rawText,
-    review: normalizeReview(parsed, rawText)
+    review: normalizeReview(parsed, rawText, track)
   };
 }
 
-function buildJudgePrompt(submission, judge) {
+function buildJudgePrompt(submission, judge, track) {
+  const rubricLines = track.dimensions
+    .map((dimension) => `- ${dimension.key}: ${dimension.label}，0-${dimension.max} 分。关注点：${dimension.focus}`)
+    .join("\n");
+  const scoreShape = track.dimensions
+    .map((dimension) => `    "${dimension.key}": 0`)
+    .join(",\n");
+
   return `你正在担任黑客松作品评审。请基于下面的作品信息进行独立评审，不要假设你已经浏览了无法访问的页面；如果信息不足，请在风险或追问中说明。
+
+赛道: ${track.name}
+评审锚点（最重要）: ${track.anchor}
+赛道评审提醒: ${track.note}
+赵老师补充: 每个赛道的评审锚点最重要；交流赛重点看创意。技术实现没那么重要，技术只用于判断作品是否可体验、AI能力是否自然支撑核心体验，不要因为工程复杂就高分，也不要因为技术简单但创意强就压分。
 
 评委姓名: ${judge.name}
 评委角色: ${judge.role || ""}
+当前赛道下该评委的侧重点:
+${judge.trackFocus || "请结合当前赛道锚点，给出独立于其他评委的专业判断。"}
+
 评委评审偏好 / Skill:
 ${judge.skillPrompt}
 
 评分维度，总分 100:
-- innovation: 创新性，0-20
-- productValue: 产品价值，0-20
-- technicalExecution: 技术实现，0-20
-- userExperience: 用户体验，0-15
-- completeness: 完成度，0-15
-- presentation: 表达与 Demo 可理解性，0-10
+${rubricLines}
 
 请只输出合法 JSON，不要输出 Markdown，不要用代码块。JSON 结构必须是:
 {
@@ -362,12 +546,7 @@ ${judge.skillPrompt}
   "questions": ["需要追问的问题1"],
   "suggestions": ["改进建议1", "改进建议2"],
   "scores": {
-    "innovation": 0,
-    "productValue": 0,
-    "technicalExecution": 0,
-    "userExperience": 0,
-    "completeness": 0,
-    "presentation": 0
+${scoreShape}
   },
   "totalScore": 0,
   "verdict": "进入下一轮 / 有潜力但需补强 / 暂不推荐",
@@ -466,19 +645,18 @@ function parseReviewJson(rawText) {
   }
 }
 
-function normalizeReview(review, rawText) {
+function normalizeReview(review, rawText, track) {
   const scores = review.scores || {};
-  const normalizedScores = {
-    innovation: clampScore(scores.innovation, 20),
-    productValue: clampScore(scores.productValue, 20),
-    technicalExecution: clampScore(scores.technicalExecution, 20),
-    userExperience: clampScore(scores.userExperience, 15),
-    completeness: clampScore(scores.completeness, 15),
-    presentation: clampScore(scores.presentation, 10)
-  };
+  const normalizedScores = Object.fromEntries(
+    track.dimensions.map((dimension) => [dimension.key, clampScore(scores[dimension.key], dimension.max)])
+  );
   const computedTotal = Object.values(normalizedScores).reduce((sum, value) => sum + value, 0);
 
   return {
+    trackId: track.id,
+    trackName: track.name,
+    anchor: track.anchor,
+    rubric: track.dimensions,
     summary: String(review.summary || "").trim() || "模型未给出总体判断。",
     strengths: normalizeStringList(review.strengths),
     risks: normalizeStringList(review.risks),
@@ -506,6 +684,12 @@ function clampScore(value, max) {
 
 function trimTrailingSlash(value) {
   return String(value || "").replace(/\/+$/, "");
+}
+
+function getTrackConfig(trackId) {
+  const id = String(trackId || DEFAULT_TRACK_ID);
+  const source = TRACK_CONFIGS[id] || TRACK_CONFIGS[DEFAULT_TRACK_ID];
+  return { id: TRACK_CONFIGS[id] ? id : DEFAULT_TRACK_ID, ...source };
 }
 
 function truncate(value, maxLength) {
