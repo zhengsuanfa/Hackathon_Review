@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hackathon Review Board</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Local AI Jury</p>
+          <h1>Hackathon Review Board</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="resetJudgesButton" title="重置评委">↻</button>
+          <button class="primary-button" id="startReviewButton">开始评审</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel submission-panel">
+          <div class="panel-heading">
+            <span class="step-badge">01</span>
+            <div>
+              <h2>作品</h2>
+              <p>GitHub 仓库与 Demo 链接</p>
+            </div>
+          </div>
+
+          <form id="submissionForm" class="form-stack">
+            <label>
+              <span>作品名称</span>
+              <input id="projectTitle" type="text" placeholder="可留空，系统会尝试从仓库识别" />
+            </label>
+            <label>
+              <span>GitHub 仓库</span>
+              <input id="repoUrl" type="url" placeholder="https://github.com/owner/repo" required />
+            </label>
+            <label>
+              <span>Demo 链接</span>
+              <input id="demoUrl" type="url" placeholder="https://demo.example.com" required />
+            </label>
+            <button class="secondary-button" type="submit">读取作品</button>
+          </form>
+
+          <div id="submissionStatus" class="status-box muted">
+            等待读取作品信息。
+          </div>
+
+          <div id="submissionPreview" class="submission-preview hidden"></div>
+        </section>
+
+        <section class="panel judges-panel">
+          <div class="panel-heading">
+            <span class="step-badge">02</span>
+            <div>
+              <h2>评审团</h2>
+              <p>真实职能评委，可编辑 Skill</p>
+            </div>
+          </div>
+
+          <div class="judge-toolbar">
+            <button class="secondary-button compact" id="addJudgeButton">＋ 新评委</button>
+            <span id="judgeCount" class="inline-note"></span>
+          </div>
+
+          <div id="judgesList" class="judges-list"></div>
+        </section>
+
+        <section class="panel config-panel">
+          <div class="panel-heading">
+            <span class="step-badge">03</span>
+            <div>
+              <h2>模型</h2>
+              <p>默认使用本地 DW 配置</p>
+            </div>
+          </div>
+
+          <div class="form-stack">
+            <label>
+              <span>接口类型</span>
+              <select id="provider">
+                <option value="anthropic">Anthropic-compatible</option>
+                <option value="openai">OpenAI-compatible</option>
+              </select>
+            </label>
+            <label>
+              <span>Base URL</span>
+              <input id="baseUrl" type="url" />
+            </label>
+            <label>
+              <span>模型</span>
+              <input id="modelName" type="text" />
+            </label>
+            <label>
+              <span>API Key 临时覆盖</span>
+              <input id="apiKeyOverride" type="password" placeholder="留空则使用 .env.local" autocomplete="off" />
+            </label>
+            <div class="split-fields">
+              <label>
+                <span>温度</span>
+                <input id="temperature" type="number" min="0" max="1" step="0.05" value="0.35" />
+              </label>
+              <label>
+                <span>超时 ms</span>
+                <input id="timeoutMs" type="number" min="10000" step="1000" />
+              </label>
+            </div>
+          </div>
+
+          <div id="modelStatus" class="status-box"></div>
+        </section>
+
+        <section class="panel results-panel">
+          <div class="panel-heading">
+            <span class="step-badge">04</span>
+            <div>
+              <h2>评审结果</h2>
+              <p>评委轮流发言与评分</p>
+            </div>
+          </div>
+
+          <div id="scoreboard" class="scoreboard hidden">
+            <div>
+              <span>平均分</span>
+              <strong id="averageScore">--</strong>
+            </div>
+            <div>
+              <span>最高分</span>
+              <strong id="highScore">--</strong>
+            </div>
+            <div>
+              <span>评委数</span>
+              <strong id="reviewedCount">0</strong>
+            </div>
+          </div>
+
+          <div id="reviewTimeline" class="review-timeline">
+            <div class="empty-state">读取作品后开始评审。</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="judgeDialog" class="judge-dialog">
+      <form method="dialog" id="judgeForm">
+        <div class="dialog-head">
+          <h2 id="judgeDialogTitle">编辑评委</h2>
+          <button class="icon-button" value="cancel" title="关闭">×</button>
+        </div>
+
+        <input type="hidden" id="editingJudgeId" />
+        <div class="form-stack">
+          <div class="split-fields">
+            <label>
+              <span>名称</span>
+              <input id="judgeName" type="text" required />
+            </label>
+            <label>
+              <span>头像标记</span>
+              <input id="judgeAvatar" type="text" maxlength="3" required />
+            </label>
+          </div>
+          <label>
+            <span>职能角色</span>
+            <input id="judgeRole" type="text" required />
+          </label>
+          <label>
+            <span>Skill Prompt</span>
+            <textarea id="judgeSkill" rows="12" required></textarea>
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="secondary-button" id="deleteJudgeButton" type="button">删除</button>
+          <div>
+            <button class="ghost-button" value="cancel">取消</button>
+            <button class="primary-button" id="saveJudgeButton" value="default">保存</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
+
