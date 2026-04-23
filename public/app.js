@@ -135,7 +135,14 @@ const state = {
   judges: loadJudges(),
   submission: null,
   reviews: [],
-  isReviewing: false
+  isReviewing: false,
+  serverHasToken: false,
+  modelCheck: {
+    status: "unknown",
+    signature: "",
+    message: ""
+  },
+  modelCheckTimer: null
 };
 
 const els = {
@@ -159,6 +166,7 @@ const els = {
   temperature: document.querySelector("#temperature"),
   timeoutMs: document.querySelector("#timeoutMs"),
   modelStatus: document.querySelector("#modelStatus"),
+  modelCheckButton: document.querySelector("#modelCheckButton"),
   scoreboard: document.querySelector("#scoreboard"),
   averageScore: document.querySelector("#averageScore"),
   highScore: document.querySelector("#highScore"),
@@ -193,6 +201,11 @@ function bindEvents() {
   els.addJudgeButton.addEventListener("click", () => openJudgeDialog(createJudge()));
   els.resetJudgesButton.addEventListener("click", resetJudges);
   els.startReviewButton.addEventListener("click", startReview);
+  els.modelCheckButton.addEventListener("click", () => checkModelAvailability({ force: true }));
+  for (const input of [els.provider, els.baseUrl, els.modelName, els.apiKeyOverride, els.temperature, els.timeoutMs]) {
+    input.addEventListener("input", scheduleModelCheck);
+    input.addEventListener("change", scheduleModelCheck);
+  }
   els.judgeForm.addEventListener("submit", saveJudge);
   els.deleteJudgeButton.addEventListener("click", deleteEditingJudge);
 }
@@ -204,13 +217,14 @@ async function loadModelConfig() {
     els.baseUrl.value = config.baseUrl || "";
     els.modelName.value = config.model || "";
     els.timeoutMs.value = config.timeoutMs || 3000000;
-    els.modelStatus.className = `status-box ${config.hasToken ? "good" : "error"}`;
-    els.modelStatus.textContent = config.hasToken
-      ? "本地模型 key 已配置，前端不会显示密钥。"
-      : "本地未检测到模型 key，请在 .env.local 或临时覆盖中填写。";
+    state.serverHasToken = Boolean(config.hasToken);
+    updateModelStatus(
+      config.hasToken ? "unknown" : "unavailable",
+      config.hasToken ? "检测中：后端已配置模型 key，正在验证接口可用性。" : "模型不可用：未检测到后端模型 key，请填写临时 API Key 或配置线上环境变量。"
+    );
+    scheduleModelCheck();
   } catch (error) {
-    els.modelStatus.className = "status-box error";
-    els.modelStatus.textContent = error.message;
+    updateModelStatus("unavailable", error.message);
   }
 }
 
@@ -439,6 +453,9 @@ async function startReview() {
     return;
   }
 
+  const modelReady = await ensureModelReady();
+  if (!modelReady) return;
+
   const enabledJudges = state.judges.filter((judge) => judge.enabled);
   if (!enabledJudges.length) {
     els.reviewTimeline.innerHTML = `<div class="empty-state">至少启用一位评委。</div>`;
@@ -489,6 +506,118 @@ function getModelConfig() {
     temperature: Number(els.temperature.value || 0.35),
     timeoutMs: Number(els.timeoutMs.value || 3000000)
   };
+}
+
+function scheduleModelCheck() {
+  clearTimeout(state.modelCheckTimer);
+  state.modelCheck.status = "unknown";
+  state.modelCheck.signature = "";
+
+  if (!hasCompleteModelConfig()) {
+    updateModelStatus("unavailable", getMissingModelConfigMessage());
+    return;
+  }
+
+  updateModelStatus("unknown", "模型配置已填写，等待自动检测。");
+  state.modelCheckTimer = setTimeout(() => {
+    checkModelAvailability({ force: true, quiet: true });
+  }, 900);
+}
+
+async function ensureModelReady() {
+  if (!hasCompleteModelConfig()) {
+    updateModelStatus("unavailable", getMissingModelConfigMessage());
+    return false;
+  }
+
+  const signature = getModelConfigSignature();
+  if (state.modelCheck.status === "available" && state.modelCheck.signature === signature) {
+    return true;
+  }
+
+  await checkModelAvailability({ force: true });
+  return state.modelCheck.status === "available";
+}
+
+async function checkModelAvailability({ force = false, quiet = false } = {}) {
+  clearTimeout(state.modelCheckTimer);
+
+  if (!hasCompleteModelConfig()) {
+    updateModelStatus("unavailable", getMissingModelConfigMessage());
+    return false;
+  }
+
+  const signature = getModelConfigSignature();
+  if (!force && state.modelCheck.status === "available" && state.modelCheck.signature === signature) {
+    return true;
+  }
+
+  updateModelStatus("checking", quiet ? "正在自动检测模型可用性..." : "正在检测模型可用性...");
+  els.modelCheckButton.disabled = true;
+
+  try {
+    const result = await apiPost("/api/model-check", { modelConfig: getModelConfig() });
+    if (result.available) {
+      const elapsed = Number.isFinite(result.elapsedMs) ? ` · ${result.elapsedMs}ms` : "";
+      updateModelStatus("available", `模型可用：${result.model || els.modelName.value}${elapsed}`);
+      state.modelCheck.signature = signature;
+      return true;
+    }
+
+    updateModelStatus("unavailable", `模型不可用：${result.message || "检测失败。"}`);
+    state.modelCheck.signature = signature;
+    return false;
+  } catch (error) {
+    updateModelStatus("unavailable", `模型不可用：${error.message}`);
+    state.modelCheck.signature = signature;
+    return false;
+  } finally {
+    els.modelCheckButton.disabled = false;
+  }
+}
+
+function updateModelStatus(status, message) {
+  state.modelCheck.status = status;
+  state.modelCheck.message = message;
+  const className = {
+    available: "good",
+    unavailable: "error",
+    checking: "checking",
+    unknown: ""
+  }[status] || "";
+  const label = {
+    available: "● 可用",
+    unavailable: "● 不可用",
+    checking: "● 检测中",
+    unknown: "● 待检测"
+  }[status] || "● 待检测";
+
+  els.modelStatus.className = `status-box ${className}`;
+  els.modelStatus.textContent = `${label}｜${message}`;
+}
+
+function hasCompleteModelConfig() {
+  const config = getModelConfig();
+  return Boolean(config.baseUrl && config.model && (config.apiKey || state.serverHasToken));
+}
+
+function getMissingModelConfigMessage() {
+  const config = getModelConfig();
+  if (!config.baseUrl || !config.model) return "模型不可用：请填写 Base URL 和模型名。";
+  if (!config.apiKey && !state.serverHasToken) return "模型不可用：未检测到后端模型 key，请填写临时 API Key 或配置线上环境变量。";
+  return "模型不可用：配置不完整。";
+}
+
+function getModelConfigSignature() {
+  const config = getModelConfig();
+  return [
+    config.provider,
+    config.baseUrl,
+    config.model,
+    config.temperature,
+    config.timeoutMs,
+    config.apiKey ? `override:${config.apiKey}` : `server:${state.serverHasToken}`
+  ].join("|");
 }
 
 function renderReviewTimeline() {
@@ -663,9 +792,7 @@ function renderScoreboard() {
 
 async function apiGet(path) {
   const response = await fetch(path);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "请求失败");
-  return data;
+  return parseApiResponse(response);
 }
 
 async function apiPost(path, payload) {
@@ -674,7 +801,17 @@ async function apiPost(path, payload) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload)
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "请求失败");
+  return parseApiResponse(response);
+}
+
+async function parseApiResponse(response) {
+  const text = await response.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { error: text || `请求失败：HTTP ${response.status}` };
+  }
+  if (!response.ok) throw new Error(data.error || `请求失败：HTTP ${response.status}`);
   return data;
 }

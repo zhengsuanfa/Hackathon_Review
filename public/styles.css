@@ -221,6 +221,11 @@ select:focus {
   font-size: 13px;
 }
 
+.model-check-button {
+  margin-top: 12px;
+  width: 100%;
+}
+
 .ghost-button {
   background: transparent;
   border-color: var(--line);
@@ -287,6 +292,12 @@ button:disabled {
   border-color: rgba(179, 69, 53, 0.4);
   background: rgba(179, 69, 53, 0.08);
   color: #8e2d20;
+}
+
+.status-box.checking {
+  border-color: rgba(183, 121, 31, 0.42);
+  background: rgba(183, 121, 31, 0.1);
+  color: #79500e;
 }
 
 .muted {

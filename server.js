@@ -12,6 +12,8 @@ loadDotEnv(path.join(projectRoot, ".env"));
 const PORT = Number(process.env.PORT || 4173);
 const DEFAULT_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 120000);
 const INSPECT_TIMEOUT_MS = Number(process.env.INSPECT_TIMEOUT_MS || 12000);
+const SERVERLESS_MODEL_TIMEOUT_MS = Number(process.env.SERVERLESS_MODEL_TIMEOUT_MS || 8500);
+const MODEL_CHECK_TIMEOUT_MS = Number(process.env.MODEL_CHECK_TIMEOUT_MS || 6500);
 const TEXT_LIMIT = 18000;
 
 const MIME_TYPES = {
@@ -215,7 +217,7 @@ export async function handleApiRequest({ method, pathname, body = "" }) {
         provider: process.env.LLM_PROVIDER || "anthropic",
         baseUrl: process.env.ANTHROPIC_BASE_URL || "",
         model: process.env.ANTHROPIC_MODEL || process.env.ANTHROPIC_DEFAULT_OPUS_MODEL || "",
-        timeoutMs: DEFAULT_TIMEOUT_MS,
+        timeoutMs: getEffectiveModelTimeout(DEFAULT_TIMEOUT_MS),
         hasToken: Boolean(process.env.ANTHROPIC_AUTH_TOKEN)
       }
     };
@@ -229,6 +231,11 @@ export async function handleApiRequest({ method, pathname, body = "" }) {
   if (method === "POST" && pathname === "/api/review") {
     const payload = JSON.parse(body || "{}");
     return { status: 200, body: await reviewSubmission(payload) };
+  }
+
+  if (method === "POST" && pathname === "/api/model-check") {
+    const payload = JSON.parse(body || "{}");
+    return { status: 200, body: await checkModelAvailability(payload) };
   }
 
   return { status: 404, body: { error: "API route not found" } };
@@ -482,22 +489,17 @@ async function reviewSubmission(payload) {
   if (!submission.contextText) throw new Error("缺少作品上下文，请先读取作品。");
   if (!judge.name || !judge.skillPrompt) throw new Error("缺少评委配置。");
 
-  const provider = modelConfig.provider || process.env.LLM_PROVIDER || "anthropic";
-  const baseUrl = trimTrailingSlash(modelConfig.baseUrl || process.env.ANTHROPIC_BASE_URL || "");
-  const model = modelConfig.model || process.env.ANTHROPIC_MODEL || process.env.ANTHROPIC_DEFAULT_OPUS_MODEL || "";
-  const apiKey = modelConfig.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || "";
-  const temperature = Number(modelConfig.temperature ?? 0.35);
-  const timeoutMs = Number(modelConfig.timeoutMs || DEFAULT_TIMEOUT_MS);
+  const runtimeConfig = getRuntimeModelConfig(modelConfig);
 
-  if (!baseUrl || !model || !apiKey) {
+  if (!runtimeConfig.baseUrl || !runtimeConfig.model || !runtimeConfig.apiKey) {
     throw new Error("模型配置不完整：需要 Base URL、模型名和 API Key。");
   }
 
   const prompt = buildJudgePrompt(submission, judge, track);
   const startedAt = Date.now();
-  const rawText = provider === "openai"
-    ? await callOpenAiCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt })
-    : await callAnthropicCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt });
+  const rawText = runtimeConfig.provider === "openai"
+    ? await callOpenAiCompatible({ ...runtimeConfig, prompt, maxTokens: 1600 })
+    : await callAnthropicCompatible({ ...runtimeConfig, prompt, maxTokens: 1600 });
 
   const parsed = parseReviewJson(rawText);
   return {
@@ -508,6 +510,50 @@ async function reviewSubmission(payload) {
     rawText,
     review: normalizeReview(parsed, rawText, track)
   };
+}
+
+async function checkModelAvailability(payload) {
+  const runtimeConfig = getRuntimeModelConfig(payload.modelConfig || payload || {});
+
+  if (!runtimeConfig.baseUrl || !runtimeConfig.model || !runtimeConfig.apiKey) {
+    return {
+      available: false,
+      status: "missing_config",
+      message: "模型配置不完整：需要 Base URL、模型名和 API Key。",
+      provider: runtimeConfig.provider,
+      model: runtimeConfig.model,
+      timeoutMs: runtimeConfig.timeoutMs
+    };
+  }
+
+  const startedAt = Date.now();
+  try {
+    const prompt = "请只回复 OK 两个字母，用于检测模型接口是否可用。";
+    const text = runtimeConfig.provider === "openai"
+      ? await callOpenAiCompatible({ ...runtimeConfig, prompt, maxTokens: 32, timeoutMs: Math.min(runtimeConfig.timeoutMs, MODEL_CHECK_TIMEOUT_MS) })
+      : await callAnthropicCompatible({ ...runtimeConfig, prompt, maxTokens: 32, timeoutMs: Math.min(runtimeConfig.timeoutMs, MODEL_CHECK_TIMEOUT_MS) });
+
+    return {
+      available: true,
+      status: "available",
+      message: "模型可用。",
+      provider: runtimeConfig.provider,
+      model: runtimeConfig.model,
+      timeoutMs: Math.min(runtimeConfig.timeoutMs, MODEL_CHECK_TIMEOUT_MS),
+      elapsedMs: Date.now() - startedAt,
+      sample: truncate(text, 120)
+    };
+  } catch (error) {
+    return {
+      available: false,
+      status: "unavailable",
+      message: normalizeModelError(error, Math.min(runtimeConfig.timeoutMs, MODEL_CHECK_TIMEOUT_MS)),
+      provider: runtimeConfig.provider,
+      model: runtimeConfig.model,
+      timeoutMs: Math.min(runtimeConfig.timeoutMs, MODEL_CHECK_TIMEOUT_MS),
+      elapsedMs: Date.now() - startedAt
+    };
+  }
 }
 
 function buildJudgePrompt(submission, judge, track) {
@@ -555,7 +601,7 @@ ${scoreShape}
 ${submission.contextText}`;
 }
 
-async function callAnthropicCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt }) {
+async function callAnthropicCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt, maxTokens = 2200 }) {
   const url = `${baseUrl}/v1/messages`;
   const response = await fetchJsonWithTimeout(url, {
     method: "POST",
@@ -567,7 +613,7 @@ async function callAnthropicCompatible({ baseUrl, model, apiKey, temperature, ti
     },
     body: JSON.stringify({
       model,
-      max_tokens: 2200,
+      max_tokens: maxTokens,
       temperature,
       system: "你是严谨的黑客松评审助手，输出必须是可解析的 JSON。",
       messages: [{ role: "user", content: prompt }]
@@ -585,7 +631,7 @@ async function callAnthropicCompatible({ baseUrl, model, apiKey, temperature, ti
   return JSON.stringify(response);
 }
 
-async function callOpenAiCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt }) {
+async function callOpenAiCompatible({ baseUrl, model, apiKey, temperature, timeoutMs, prompt, maxTokens = 2200 }) {
   const url = `${baseUrl}/chat/completions`;
   const response = await fetchJsonWithTimeout(url, {
     method: "POST",
@@ -596,6 +642,7 @@ async function callOpenAiCompatible({ baseUrl, model, apiKey, temperature, timeo
     body: JSON.stringify({
       model,
       temperature,
+      max_tokens: maxTokens,
       messages: [
         { role: "system", content: "你是严谨的黑客松评审助手，输出必须是可解析的 JSON。" },
         { role: "user", content: prompt }
@@ -624,6 +671,11 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_M
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(`模型请求超时（${timeoutMs}ms）。`);
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -682,6 +734,36 @@ function clampScore(value, max) {
 
 function trimTrailingSlash(value) {
   return String(value || "").replace(/\/+$/, "");
+}
+
+function getRuntimeModelConfig(modelConfig = {}) {
+  return {
+    provider: modelConfig.provider || process.env.LLM_PROVIDER || "anthropic",
+    baseUrl: trimTrailingSlash(modelConfig.baseUrl || process.env.ANTHROPIC_BASE_URL || ""),
+    model: modelConfig.model || process.env.ANTHROPIC_MODEL || process.env.ANTHROPIC_DEFAULT_OPUS_MODEL || "",
+    apiKey: modelConfig.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || "",
+    temperature: Number(modelConfig.temperature ?? 0.35),
+    timeoutMs: getEffectiveModelTimeout(modelConfig.timeoutMs || DEFAULT_TIMEOUT_MS)
+  };
+}
+
+function getEffectiveModelTimeout(timeoutMs) {
+  const requested = Number(timeoutMs || DEFAULT_TIMEOUT_MS);
+  if (!Number.isFinite(requested) || requested <= 0) return DEFAULT_TIMEOUT_MS;
+  if (!isServerlessRuntime()) return requested;
+  return Math.min(requested, SERVERLESS_MODEL_TIMEOUT_MS);
+}
+
+function isServerlessRuntime() {
+  return Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY || process.env.NETLIFY_DEV);
+}
+
+function normalizeModelError(error, timeoutMs) {
+  const message = String(error?.message || error || "模型检测失败。");
+  if (message.includes("超时") || message.includes("aborted")) {
+    return `${message} 如果线上使用 Netlify，同步 Function 需要模型在约 ${timeoutMs}ms 内返回。`;
+  }
+  return message;
 }
 
 function getTrackConfig(trackId) {
