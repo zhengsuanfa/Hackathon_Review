@@ -2,14 +2,12 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const publicDir = path.join(__dirname, "public");
+const projectRoot = process.cwd();
+const publicDir = path.join(projectRoot, "public");
 
-loadDotEnv(path.join(__dirname, ".env.local"));
-loadDotEnv(path.join(__dirname, ".env"));
+loadDotEnv(path.join(projectRoot, ".env.local"));
+loadDotEnv(path.join(projectRoot, ".env"));
 
 const PORT = Number(process.env.PORT || 4173);
 const DEFAULT_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 120000);
@@ -201,7 +199,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (process.argv[1] && path.basename(process.argv[1]) === "server.js") {
   server.listen(PORT, () => {
     console.log(`Hackathon Review Board running at http://localhost:${PORT}`);
   });
